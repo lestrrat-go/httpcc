@@ -222,7 +222,6 @@ func ParseRequest(v string) (*RequestDirective, error) {
 		return nil, fmt.Errorf(`failed to parse tokens: %w`, err)
 	}
 
-	dir.extensions = make(map[string]string)
 	for _, token := range tokens {
 		name := strings.ToLower(token.Name)
 		switch name {
@@ -253,6 +252,9 @@ func ParseRequest(v string) (*RequestDirective, error) {
 		case OnlyIfCached:
 			dir.onlyIfCached = true
 		default:
+			if dir.extensions == nil {
+				dir.extensions = make(map[string]string)
+			}
 			dir.extensions[token.Name] = token.Value
 		}
 	}

@@ -309,6 +309,10 @@ func TestEmptyDirectiveValue(t *testing.T) {
 }
 
 func TestParseRequestExtensions(t *testing.T) {
+	plain, err := httpcc.ParseRequest(`no-cache, max-age=60`)
+	require.NoError(t, err)
+	require.Nil(t, plain.Extensions())
+
 	dir, err := httpcc.ParseRequest(`foo, community="UCI", bar=`)
 	require.NoError(t, err)
 	require.Equal(t, map[string]string{"foo": "", "community": "UCI", "bar": ""}, dir.Extensions())
