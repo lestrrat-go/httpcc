@@ -92,7 +92,7 @@ func parseDirective(s string, ccd directiveValidator) (*TokenPair, error) {
 
 	pair := &TokenPair{Name: strings.TrimSpace(s[:i])}
 
-	if len(s) <= i {
+	if len(s) <= i+1 {
 		// `key=` feels like it's a parse error, but it's HTTP...
 		// for now, return as if nothing happened.
 		return pair, nil
@@ -252,6 +252,9 @@ func ParseRequest(v string) (*RequestDirective, error) {
 		case OnlyIfCached:
 			dir.onlyIfCached = true
 		default:
+			if dir.extensions == nil {
+				dir.extensions = make(map[string]string)
+			}
 			dir.extensions[token.Name] = token.Value
 		}
 	}

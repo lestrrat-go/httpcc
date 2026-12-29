@@ -5,6 +5,7 @@ import (
 
 	httpcc "github.com/lestrrat-go/httpcc"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func compareRequestDirective(t *testing.T, expected map[string]interface{}, dir *httpcc.RequestDirective) bool {
@@ -265,4 +266,54 @@ func TestParseResponse(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEmptyDirectiveValue(t *testing.T) {
+	testcases := []struct {
+		Source string
+		Name   string
+	}{
+		{Source: `max-age=`, Name: httpcc.MaxAge},
+		{Source: `s-maxage=`, Name: httpcc.SMaxAge},
+		{Source: `private=`, Name: httpcc.Private},
+		{Source: `no-cache=`, Name: httpcc.NoCache},
+		{Source: `public=`, Name: httpcc.Public},
+		{Source: `community= `, Name: "community"},
+		{Source: `=`, Name: ""},
+	}
+	for _, tc := range testcases {
+		tc := tc
+		t.Run(tc.Source, func(t *testing.T) {
+			expected := &httpcc.TokenPair{Name: tc.Name}
+
+			pair, err := httpcc.ParseResponseDirective(tc.Source)
+			require.NoError(t, err)
+			require.Equal(t, expected, pair)
+
+			pair, err = httpcc.ParseRequestDirective(tc.Source)
+			require.NoError(t, err)
+			require.Equal(t, expected, pair)
+		})
+	}
+
+	t.Run("numeric directives report an error", func(t *testing.T) {
+		for _, src := range []string{`max-age=`, `s-maxage=`, `public, max-age=`} {
+			_, err := httpcc.ParseResponse(src)
+			require.Error(t, err, src)
+		}
+		for _, src := range []string{`max-age=`, `max-stale=`, `min-fresh=`} {
+			_, err := httpcc.ParseRequest(src)
+			require.Error(t, err, src)
+		}
+	})
+}
+
+func TestParseRequestExtensions(t *testing.T) {
+	plain, err := httpcc.ParseRequest(`no-cache, max-age=60`)
+	require.NoError(t, err)
+	require.Nil(t, plain.Extensions())
+
+	dir, err := httpcc.ParseRequest(`foo, community="UCI", bar=`)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"foo": "", "community": "UCI", "bar": ""}, dir.Extensions())
 }
